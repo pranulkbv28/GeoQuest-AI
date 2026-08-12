@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
-import { CategoriesService } from './categories.service';
 import { CategoriesController } from './categories.controller';
+import { CategoriesService } from './categories.service';
+import { CategoryMapper } from './mapper/category.mapper';
 
 @Module({
   controllers: [CategoriesController],
-  providers: [CategoriesService],
+  providers: [CategoriesService, CategoryMapper],
 })
 export class CategoriesModule {}

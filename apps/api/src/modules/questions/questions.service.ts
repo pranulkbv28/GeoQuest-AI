@@ -177,8 +177,6 @@ export class QuestionsService {
   }
 
   async create(createQuestionDto: CreateQuestionDto): Promise<QuestionDto> {
-    console.log('Entering inside service');
-
     const category = await db.category.findUnique({
       where: {
         categorySlug: createQuestionDto.categorySlug,
