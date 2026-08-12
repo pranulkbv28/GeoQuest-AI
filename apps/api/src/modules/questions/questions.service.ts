@@ -277,9 +277,7 @@ export class QuestionsService {
       if (!category) {
         throw new NotFoundException({
           status: 404,
-
           error: 'CategoryNotFound',
-
           message:
             'The specified category could not be located in our database.',
         });

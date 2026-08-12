@@ -1,11 +1,13 @@
-import { db } from '@geoquest-ai/database';
+import { db, Prisma } from '@geoquest-ai/database';
 import {
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { generateSlug } from '../../common/utils/slug.util';
+import { CategoryDto } from './dto/category.dto';
 import { CreateCategoryDto } from './dto/create-category.dto';
+import { UpdateCategoryDto } from './dto/update-category.dto';
 import { CategoryMapper } from './mapper/category.mapper';
 
 @Injectable()
@@ -62,7 +64,7 @@ export class CategoriesService {
     return category;
   }
 
-  async create(createCategoryDto: CreateCategoryDto) {
+  async create(createCategoryDto: CreateCategoryDto): Promise<CategoryDto> {
     const categoryName = createCategoryDto.categoryName.trim();
 
     const existingCategory = await db.category.findUnique({
@@ -101,6 +103,81 @@ export class CategoriesService {
         name: categoryName,
         categorySlug,
       },
+      omit: this.categoriesOmit,
+    });
+
+    return this.categoryMapper.toDto(category);
+  }
+
+  async update(
+    id: string,
+    updateCategoryDto: UpdateCategoryDto,
+  ): Promise<CategoryDto> {
+    const existingCategory = await db.category.findUnique({
+      where: { id },
+      omit: this.categoriesOmit,
+    });
+
+    if (!existingCategory) {
+      throw new NotFoundException({
+        status: 404,
+        error: 'CategoryNotFound',
+        message: 'The specified category could not be located in our database.',
+      });
+    }
+
+    const finalCategoryName =
+      updateCategoryDto.categoryName ?? existingCategory.name;
+
+    const finalCategorySlug =
+      updateCategoryDto.categorySlug !== undefined
+        ? generateSlug(updateCategoryDto.categorySlug)
+        : updateCategoryDto.categoryName !== undefined
+          ? generateSlug(updateCategoryDto.categoryName)
+          : existingCategory.categorySlug;
+
+    const existingDuplicateCategory = await db.category.findFirst({
+      where: {
+        id: {
+          not: id,
+        },
+        OR: [
+          {
+            name: finalCategoryName,
+          },
+          {
+            categorySlug: finalCategorySlug,
+          },
+        ],
+      },
+    });
+
+    if (existingDuplicateCategory) {
+      throw new ConflictException({
+        status: 409,
+        error: 'DuplicateCategory',
+        message: 'A category with the same name and/or slug already exists.',
+      });
+    }
+
+    const data: Prisma.CategoryUpdateInput = {};
+
+    if (updateCategoryDto.categoryName !== undefined) {
+      data.name = finalCategoryName;
+    }
+
+    if (
+      updateCategoryDto.categorySlug !== undefined ||
+      updateCategoryDto.categoryName !== undefined
+    ) {
+      data.categorySlug = finalCategorySlug;
+    }
+
+    const category = await db.category.update({
+      where: {
+        id,
+      },
+      data,
       omit: this.categoriesOmit,
     });
 
