@@ -1,5 +1,6 @@
 import { db, Prisma } from '@geoquest-ai/database';
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -83,6 +84,14 @@ export class CategoriesService {
       ? generateSlug(createCategoryDto.categorySlug)
       : generateSlug(categoryName);
 
+    if (!categorySlug) {
+      throw new BadRequestException({
+        status: 400,
+        error: 'InvalidCategorySlug',
+        message: 'A valid slug could not be generated for the category.',
+      });
+    }
+
     const existingCategorySlug = await db.category.findUnique({
       where: {
         categorySlug,
@@ -127,14 +136,22 @@ export class CategoriesService {
     }
 
     const finalCategoryName =
-      updateCategoryDto.categoryName ?? existingCategory.name;
+      updateCategoryDto.categoryName?.trim() ?? existingCategory.name;
 
     const finalCategorySlug =
       updateCategoryDto.categorySlug !== undefined
         ? generateSlug(updateCategoryDto.categorySlug)
         : updateCategoryDto.categoryName !== undefined
-          ? generateSlug(updateCategoryDto.categoryName)
+          ? generateSlug(finalCategoryName)
           : existingCategory.categorySlug;
+
+    if (!finalCategorySlug) {
+      throw new BadRequestException({
+        status: 400,
+        error: 'InvalidCategorySlug',
+        message: 'A valid slug could not be generated for the category.',
+      });
+    }
 
     const existingDuplicateCategory = await db.category.findFirst({
       where: {
