@@ -5,6 +5,7 @@
 - Node.js (version 14 or higher)
 - pnpm (version 6 or higher)
 - docker (for containerization)
+- Bruno (for API testing)
 
 ## Commands
 
