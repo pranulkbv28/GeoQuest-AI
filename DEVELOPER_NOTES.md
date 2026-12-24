@@ -95,6 +95,9 @@ docker compose up -d
 
 # To stop the project, you can use the following command:
 docker compose down
+
+# To check what is running in the docker, you can use the following command:
+docker ps
 ```
 
 - To run a specific package in the project that will run the development server for the specified package and also its dependencies, you can use the following command:
