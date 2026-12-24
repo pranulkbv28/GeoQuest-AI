@@ -1,4 +1,4 @@
-import { db } from '@geoquest-ai/database';
+import { db, PrismaClientKnownRequestError } from '@geoquest-ai/database';
 import {
   BadRequestException,
   ConflictException,
@@ -106,15 +106,30 @@ export class CategoriesService {
       });
     }
 
-    const category = await db.category.create({
-      data: {
-        name: categoryName,
-        categorySlug,
-      },
-      omit: this.categoriesOmit,
-    });
+    try {
+      const category = await db.category.create({
+        data: {
+          name: categoryName,
+          categorySlug,
+        },
+        omit: this.categoriesOmit,
+      });
 
-    return this.categoryMapper.toDto(category);
+      return this.categoryMapper.toDto(category);
+    } catch (error) {
+      if (
+        error instanceof PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException({
+          status: 409,
+          error: 'DuplicateCategory',
+          message: 'A category with the same name or slug already exists.',
+        });
+      }
+
+      throw error;
+    }
   }
 
   // async update(
