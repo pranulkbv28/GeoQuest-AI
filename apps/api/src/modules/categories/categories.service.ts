@@ -1,4 +1,4 @@
-import { db, Prisma } from '@geoquest-ai/database';
+import { db } from '@geoquest-ai/database';
 import {
   BadRequestException,
   ConflictException,
@@ -8,7 +8,6 @@ import {
 import { generateSlug } from '../../common/utils/slug.util';
 import { CategoryDto } from './dto/category.dto';
 import { CreateCategoryDto } from './dto/create-category.dto';
-import { UpdateCategoryDto } from './dto/update-category.dto';
 import { CategoryMapper } from './mapper/category.mapper';
 
 @Injectable()
@@ -118,86 +117,86 @@ export class CategoriesService {
     return this.categoryMapper.toDto(category);
   }
 
-  async update(
-    id: string,
-    updateCategoryDto: UpdateCategoryDto,
-  ): Promise<CategoryDto> {
-    const existingCategory = await db.category.findUnique({
-      where: { id },
-      omit: this.categoriesOmit,
-    });
+  // async update(
+  //   id: string,
+  //   updateCategoryDto: UpdateCategoryDto,
+  // ): Promise<CategoryDto> {
+  //   const existingCategory = await db.category.findUnique({
+  //     where: { id },
+  //     omit: this.categoriesOmit,
+  //   });
 
-    if (!existingCategory) {
-      throw new NotFoundException({
-        status: 404,
-        error: 'CategoryNotFound',
-        message: 'The specified category could not be located in our database.',
-      });
-    }
+  //   if (!existingCategory) {
+  //     throw new NotFoundException({
+  //       status: 404,
+  //       error: 'CategoryNotFound',
+  //       message: 'The specified category could not be located in our database.',
+  //     });
+  //   }
 
-    const finalCategoryName =
-      updateCategoryDto.categoryName?.trim() ?? existingCategory.name;
+  //   const finalCategoryName =
+  //     updateCategoryDto.categoryName?.trim() ?? existingCategory.name;
 
-    const finalCategorySlug =
-      updateCategoryDto.categorySlug !== undefined
-        ? generateSlug(updateCategoryDto.categorySlug)
-        : updateCategoryDto.categoryName !== undefined
-          ? generateSlug(finalCategoryName)
-          : existingCategory.categorySlug;
+  //   const finalCategorySlug =
+  //     updateCategoryDto.categorySlug !== undefined
+  //       ? generateSlug(updateCategoryDto.categorySlug)
+  //       : updateCategoryDto.categoryName !== undefined
+  //         ? generateSlug(finalCategoryName)
+  //         : existingCategory.categorySlug;
 
-    if (!finalCategorySlug) {
-      throw new BadRequestException({
-        status: 400,
-        error: 'InvalidCategorySlug',
-        message: 'A valid slug could not be generated for the category.',
-      });
-    }
+  //   if (!finalCategorySlug) {
+  //     throw new BadRequestException({
+  //       status: 400,
+  //       error: 'InvalidCategorySlug',
+  //       message: 'A valid slug could not be generated for the category.',
+  //     });
+  //   }
 
-    const existingDuplicateCategory = await db.category.findFirst({
-      where: {
-        id: {
-          not: id,
-        },
-        OR: [
-          {
-            name: finalCategoryName,
-          },
-          {
-            categorySlug: finalCategorySlug,
-          },
-        ],
-      },
-    });
+  //   const existingDuplicateCategory = await db.category.findFirst({
+  //     where: {
+  //       id: {
+  //         not: id,
+  //       },
+  //       OR: [
+  //         {
+  //           name: finalCategoryName,
+  //         },
+  //         {
+  //           categorySlug: finalCategorySlug,
+  //         },
+  //       ],
+  //     },
+  //   });
 
-    if (existingDuplicateCategory) {
-      throw new ConflictException({
-        status: 409,
-        error: 'DuplicateCategory',
-        message: 'A category with the same name and/or slug already exists.',
-      });
-    }
+  //   if (existingDuplicateCategory) {
+  //     throw new ConflictException({
+  //       status: 409,
+  //       error: 'DuplicateCategory',
+  //       message: 'A category with the same name and/or slug already exists.',
+  //     });
+  //   }
 
-    const data: Prisma.CategoryUpdateInput = {};
+  //   const data: Prisma.CategoryUpdateInput = {};
 
-    if (updateCategoryDto.categoryName !== undefined) {
-      data.name = finalCategoryName;
-    }
+  //   if (updateCategoryDto.categoryName !== undefined) {
+  //     data.name = finalCategoryName;
+  //   }
 
-    if (
-      updateCategoryDto.categorySlug !== undefined ||
-      updateCategoryDto.categoryName !== undefined
-    ) {
-      data.categorySlug = finalCategorySlug;
-    }
+  //   if (
+  //     updateCategoryDto.categorySlug !== undefined ||
+  //     updateCategoryDto.categoryName !== undefined
+  //   ) {
+  //     data.categorySlug = finalCategorySlug;
+  //   }
 
-    const category = await db.category.update({
-      where: {
-        id,
-      },
-      data,
-      omit: this.categoriesOmit,
-    });
+  //   const category = await db.category.update({
+  //     where: {
+  //       id,
+  //     },
+  //     data,
+  //     omit: this.categoriesOmit,
+  //   });
 
-    return this.categoryMapper.toDto(category);
-  }
+  //   return this.categoryMapper.toDto(category);
+  // }
 }
