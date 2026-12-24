@@ -1,0 +1,68 @@
+info:
+  name: Empty Category Name
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  body:
+    type: json
+    data: |-
+      {
+        "categoryName": ""
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.body;
+
+        test("Status code is 400", () => {
+          expect(res.getStatus()).to.equal(400);
+        });
+
+        test("Error response contains exactly the expected fields", () => {
+          expect(body).to.have.all.keys(
+            "statusCode",
+            "error",
+            "message"
+          );
+        });
+
+        test("Response status code is correct", () => {
+          expect(body.statusCode).to.equal(400);
+        });
+
+        test("Error type is correct", () => {
+          expect(body.error).to.equal("Bad Request");
+        });
+
+        test("Validation messages are returned as an array", () => {
+          expect(body.message).to.be.an("array").and.not.be.empty;
+        });
+
+        test("Exactly one validation message is returned", () => {
+          expect(body.message).to.have.lengthOf(1);
+        });
+
+        test("Category name length validation message exists", () => {
+          expect(body.message).to.include(
+            "categoryName must be longer than or equal to 2 characters"
+          );
+        });
+
+        test("Category name type validation message is absent", () => {
+          expect(body.message).not.to.include(
+            "categoryName must be a string"
+          );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

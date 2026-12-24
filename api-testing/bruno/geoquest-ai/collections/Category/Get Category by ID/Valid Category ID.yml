@@ -1,0 +1,63 @@
+info:
+  name: Valid Category ID
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: '{{baseUrl}}/categories/{{testCategoryId}}'
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const categoryId = bru.getVar("testCategoryId");
+
+        console.log("Request: Valid Category ID; Log: Category ID being used is", categoryId)
+
+        if (
+          typeof categoryId !== "string" ||
+          categoryId.trim().length === 0
+        ) {
+          throw new Error(
+            'Missing runtime variable "testCategoryId". ' +
+            'Please execute "Get All Categories" before running this request.'
+          );
+        }
+    - type: tests
+      code: |-
+        const body = res.body;
+
+        test("Status code is 200", () => {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Category contains exactly the expected fields", () => {
+          expect(body).to.have.all.keys(
+            "id",
+            "name",
+            "categorySlug"
+          );
+        });
+
+        test("Category ID matches the requested ID", () => {
+          expect(body.id).to.equal(
+            bru.getVar("testCategoryId")
+          );
+        });
+
+        test("Category name is correct", () => {
+          expect(body.name).to.equal("Countries And Continents");
+        });
+
+        test("Category slug is correct", () => {
+          expect(body.categorySlug).to.equal("countries-and-continents");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

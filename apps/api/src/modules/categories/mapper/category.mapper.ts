@@ -2,7 +2,7 @@ import { Prisma } from '@geoquest-ai/database';
 import { Injectable } from '@nestjs/common';
 import { CategoryDto } from '../dto/category.dto';
 
-type CategoryWithRelations = Prisma.CategoryGetPayload<{
+type CategoryRecord = Prisma.CategoryGetPayload<{
   omit: {
     createdAt: true;
     updatedAt: true;
@@ -11,7 +11,7 @@ type CategoryWithRelations = Prisma.CategoryGetPayload<{
 
 @Injectable()
 export class CategoryMapper {
-  toDto(category: CategoryWithRelations): CategoryDto {
+  toDto(category: CategoryRecord): CategoryDto {
     return {
       id: category.id,
       name: category.name,

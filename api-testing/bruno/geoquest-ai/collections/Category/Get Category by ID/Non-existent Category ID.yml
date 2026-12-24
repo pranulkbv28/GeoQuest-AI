@@ -1,0 +1,48 @@
+info:
+  name: Non-existent Category ID
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/categories/000000000000000000000000"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.body;
+
+        test("Status code is 404", () => {
+          expect(res.getStatus()).to.equal(404);
+        });
+
+        test("Error response contains exactly the expected fields", () => {
+          expect(body).to.have.all.keys(
+            "status",
+            "error",
+            "message"
+          );
+        });
+
+        test("Response status is correct", () => {
+          expect(body.status).to.equal(404);
+        });
+
+        test("Error type is correct", () => {
+          expect(body.error).to.equal("CategoryNotFound");
+        });
+
+        test("Error message is correct", () => {
+          expect(body.message).to.equal(
+            "The specified category could not be located in our database."
+          );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

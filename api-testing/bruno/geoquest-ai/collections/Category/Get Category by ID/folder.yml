@@ -1,0 +1,7 @@
+info:
+  name: Get Category by ID
+  type: folder
+  seq: 2
+
+request:
+  auth: inherit

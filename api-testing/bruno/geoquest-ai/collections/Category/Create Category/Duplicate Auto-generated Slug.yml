@@ -1,0 +1,54 @@
+info:
+  name: Duplicate Auto-generated Slug
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  body:
+    type: json
+    data: |-
+      {
+        "categoryName": "Countries and Continents"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.body;
+
+        test("Status code is 409", () => {
+          expect(res.getStatus()).to.equal(409);
+        });
+
+        test("Error response contains exactly the expected fields", () => {
+          expect(body).to.have.all.keys(
+            "status",
+            "error",
+            "message"
+          );
+        });
+
+        test("Response status is correct", () => {
+          expect(body.status).to.equal(409);
+        });
+
+        test("Error type is correct", () => {
+          expect(body.error).to.equal("DuplicateCategorySlug");
+        });
+
+        test("Error message is correct", () => {
+          expect(body.message).to.equal(
+            "A category slug with the same name already exists. Please create this category with a different slug or change category name."
+          );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

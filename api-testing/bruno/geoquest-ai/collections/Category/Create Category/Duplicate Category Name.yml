@@ -1,0 +1,54 @@
+info:
+  name: Duplicate Category Name
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  body:
+    type: json
+    data: |-
+      {
+        "categoryName": "Countries And Continents"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.body;
+
+        test("Status code is 409", () => {
+          expect(res.getStatus()).to.equal(409);
+        });
+
+        test("Error response contains exactly the expected fields", () => {
+          expect(body).to.have.all.keys(
+            "status",
+            "error",
+            "message"
+          );
+        });
+
+        test("Response status is correct", () => {
+          expect(body.status).to.equal(409);
+        });
+
+        test("Error type is correct", () => {
+          expect(body.error).to.equal("DuplicateCategory");
+        });
+
+        test("Error message is correct", () => {
+          expect(body.message).to.equal(
+            "A category with the same name already exists."
+          );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

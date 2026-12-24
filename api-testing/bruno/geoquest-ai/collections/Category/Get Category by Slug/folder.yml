@@ -1,0 +1,7 @@
+info:
+  name: Get Category by Slug
+  type: folder
+  seq: 3
+
+request:
+  auth: inherit

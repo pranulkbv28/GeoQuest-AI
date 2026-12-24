@@ -1,0 +1,82 @@
+info:
+  name: Valid Category - Special Characters
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  body:
+    type: json
+    data: |-
+      {
+        "categoryName": "{{testSpecialCategoryName}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const timestamp = Date.now();
+
+        const categoryName =
+          `Test Category: Flags & Symbols -- ${timestamp}!`;
+
+        const categorySlug =
+          `test-category-flags-symbols-${timestamp}`;
+
+        bru.setVar("testSpecialCategoryName", categoryName);
+        bru.setVar("testSpecialCategorySlug", categorySlug);
+
+        console.log("Category Name:", categoryName);
+        console.log("Expected Category Slug:", categorySlug);
+    - type: tests
+      code: |-
+        const body = res.body;
+
+        test("Status code is 201", () => {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("Category contains exactly the expected fields", () => {
+          expect(body).to.have.all.keys(
+            "id",
+            "name",
+            "categorySlug"
+          );
+        });
+
+        test("Category ID is valid", () => {
+          expect(body.id).to.be.a("string");
+          expect(body.id).to.match(/^[a-z][a-z0-9]{23}$/);
+        });
+
+        test("Original category name is preserved", () => {
+          expect(body.name).to.equal(
+            bru.getVar("testSpecialCategoryName")
+          );
+        });
+
+        test("Category slug is generated correctly", () => {
+          expect(body.categorySlug).to.equal(
+            bru.getVar("testSpecialCategorySlug")
+          );
+        });
+
+        test("Category slug follows the expected format", () => {
+          expect(body.categorySlug).to.match(
+            /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+          );
+        });
+
+        test("Category slug contains no consecutive hyphens", () => {
+          expect(body.categorySlug).not.to.include("--");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

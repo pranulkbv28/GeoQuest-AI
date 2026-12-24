@@ -20,20 +20,12 @@ export class CategoriesController {
   }
 
   @Get('slug/:slug')
-  findByName(@Param('slug') slug: string) {
-    return this.categoriesService.findByName(slug);
+  findBySlug(@Param('slug') slug: string) {
+    return this.categoriesService.findBySlug(slug);
   }
 
   @Post()
   create(@Body() createCategoryDto: CreateCategoryDto) {
     return this.categoriesService.create(createCategoryDto);
   }
-
-  // @Patch(':id')
-  // update(
-  //   @Param('id') id: string,
-  //   @Body() updateCategoryDto: UpdateCategoryDto,
-  // ) {
-  //   return this.categoriesService.update(id, updateCategoryDto);
-  // }
 }

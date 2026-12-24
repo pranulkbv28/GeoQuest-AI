@@ -1,0 +1,73 @@
+info:
+  name: Valid Category - Surrounding Whitespace
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  body:
+    type: json
+    data: |-
+      {
+        "categoryName": "   {{testWhitespaceCategoryName}}   "
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const timestamp = Date.now();
+
+        const categoryName = `Test Category Whitespace ${timestamp}`;
+        const categorySlug = `test-category-whitespace-${timestamp}`;
+
+        bru.setVar("testWhitespaceCategoryName", categoryName);
+        bru.setVar("testWhitespaceCategorySlug", categorySlug);
+
+        console.log("Expected Category Name:", categoryName);
+        console.log("Expected Category Slug:", categorySlug);
+    - type: tests
+      code: |-
+        const body = res.body;
+
+        test("Status code is 201", () => {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("Category contains exactly the expected fields", () => {
+          expect(body).to.have.all.keys(
+            "id",
+            "name",
+            "categorySlug"
+          );
+        });
+
+        test("Category ID is valid", () => {
+          expect(body.id).to.be.a("string");
+          expect(body.id).to.match(/^[a-z][a-z0-9]{23}$/);
+        });
+
+        test("Category name matches the expected trimmed name", () => {
+          expect(body.name).to.equal(
+            bru.getVar("testWhitespaceCategoryName")
+          );
+        });
+
+        test("Category name has no surrounding whitespace", () => {
+          expect(body.name).to.equal(body.name.trim());
+        });
+
+        test("Category slug is generated correctly", () => {
+          expect(body.categorySlug).to.equal(
+            bru.getVar("testWhitespaceCategorySlug")
+          );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

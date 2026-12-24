@@ -1,0 +1,69 @@
+info:
+  name: Valid Category - Auto-generated Slug
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  body:
+    type: json
+    data: |-
+      {
+        "categoryName": "{{testCreateCategoryName}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const timestamp = Date.now();
+
+        const categoryName = `Test Category ${timestamp}`;
+        const categorySlug = `test-category-${timestamp}`;
+
+        bru.setVar("testCreateCategoryName", categoryName);
+        bru.setVar("testCreateCategorySlug", categorySlug);
+
+        console.log("Category Name:", categoryName);
+        console.log("Expected Category Slug:", categorySlug);
+    - type: tests
+      code: |-
+        const body = res.body;
+
+        test("Status code is 201", () => {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("Category contains exactly the expected fields", () => {
+          expect(body).to.have.all.keys(
+            "id",
+            "name",
+            "categorySlug"
+          );
+        });
+
+        test("Category ID is valid", () => {
+          expect(body.id).to.be.a("string");
+          expect(body.id).to.match(/^[a-z][a-z0-9]{23}$/);
+        });
+
+        test("Category name matches the submitted name", () => {
+          expect(body.name).to.equal(
+            bru.getVar("testCreateCategoryName")
+          );
+        });
+
+        test("Category slug is generated correctly", () => {
+          expect(body.categorySlug).to.equal(
+            bru.getVar("testCreateCategorySlug")
+          );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
