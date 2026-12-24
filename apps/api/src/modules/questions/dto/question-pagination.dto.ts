@@ -41,7 +41,9 @@ export class QuestionPaginationDto {
   questionType!: QuestionType;
 
   @IsOptional()
-  @Transform(({ value }) => value?.trim())
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString()
   @IsNotEmpty()
   search!: string;
