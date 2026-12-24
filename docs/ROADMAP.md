@@ -1,59 +1,174 @@
+
 # GeoQuest AI — Roadmap
 
 ## Overview
 
-This roadmap outlines the phased path from current state to a shipped MVP (v1.0.0) and beyond, following the versioning strategy in `DECISIONS.md`. Each phase corresponds to a range of tagged releases.
+This roadmap outlines the incremental development of GeoQuest AI, from its technical foundation to a shipped MVP (v1.0.0) and beyond.
+
+Each milestone corresponds to a tagged release with a defined scope. Broader development objectives may span multiple milestones.
+
+The roadmap is a living document and may evolve as implementation progresses and new technical or gameplay requirements emerge.
 
 ## Versioning Convention
 
-- `v0.1.0` – `v0.9.x`: pre-MVP, incremental milestones
-- `v1.0.0`: MVP complete
-- Post-1.0: standard semver (patch = fixes, minor = features, major = breaking changes)
+- `v0.1.0` – `v0.9.x`: pre-MVP, incremental milestones.
+- `v1.0.0`: MVP complete.
+- Post-1.0: standard semver (patch = fixes, minor = features, major = breaking changes).
 
-## Phase 1 — Foundation (targeting v0.1.0 – v0.3.x)
+## Development Milestones
 
-- **Repository & infrastructure setup** (v0.1.0): monorepo structure, pnpm + Turborepo, Docker Compose (Postgres + Redis), env variable strategy, shared ESLint/Prettier/tsconfig, Husky + lint-staged — see `ARCHITECTURE.md`: Repository & Infrastructure Setup and `DECISIONS.md`. Completed before app scaffolding so later work builds on a stable, unchanging base.
-- Project scaffolding: Next.js frontend, NestJS backend, PostgreSQL + Prisma, environment config.
-- Core data models: `User`, `Country`, `Question`, `Game`, `GamePlayer`, `Turn`, `Attempt` (see `DOMAIN_MODEL.md`).
-- Implement mode-based Turn/Attempt persistence policy (persist for Solo, AI Bot, Private Room, Ranked; skip for Local Pass-and-Play — see `DECISIONS.md`).
-- Static question bank seeded manually (no AI generation yet).
-- Basic spinner + map UI with outlined borders and multiple-choice country selection.
-- Core single-device game loop: spin, guess, question, move, win condition.
+### v0.1.0 — Project Foundation
 
-## Phase 2 — Solo Experience (targeting v0.4.0 – v0.5.x)
+Status: Completed
 
-- Solo play mode (no AI bot) fully playable start to finish.
-- Passive play-style telemetry: accuracy, response time, weak categories/countries logged per player.
-- Streak bonus mechanic.
-- Special tiles: Spin Again, Double Reward.
-- Randomized country subset selection (Quick Match vs. World Tour).
+- Monorepo structure with pnpm workspaces and Turborepo.
+- Next.js frontend and NestJS backend scaffolding.
+- PostgreSQL and Redis through Docker Compose.
+- Prisma database package, schema, and migrations.
+- Shared TypeScript, ESLint, and Prettier configuration.
+- Environment configuration and validation.
+- Initial database seed and synchronization scripts.
+- API versioning and Bruno testing workspace.
 
-## Phase 3 — Local & Private Multiplayer (targeting v0.6.0 – v0.7.x)
+### v0.2.0 — Questions Module
 
-- Local pass-and-play multiplayer (same device).
-- Private rooms via Socket.IO (multi-device, invite-based).
-- Basic telemetry continues to log during multiplayer, without AI-driven adaptation yet (per design: AI adaptation is minimized in these casual modes).
+Status: Completed
 
-## Phase 4 — MVP Completion (targeting v0.8.0 – v1.0.0)
+- Question creation, retrieval, modification, and soft deletion.
+- Request validation and duplicate prevention.
+- Pagination, filtering, searching, and sorting.
+- Question DTOs and response mapping.
+- Category and Country relationships.
+- Bruno API testing.
 
-- Polish pass on core loop, UI/UX, and bug fixes across solo + local + private modes.
-- `v1.0.0` marks MVP: solo play + local multiplayer, core loop fully working end-to-end, considered ready for real users.
+### v0.3.0 — Reference Data
 
-## Phase 5 — AI & Competitive Systems (post-MVP, v1.x)
+Status: In finalization
 
-- Scheduled AI question-refresh job (batch-generated "current events" category, with spot-check review flow).
-- Adaptive difficulty and weighted category distribution in single-player.
-- AI bot opponent calibrated to player skill rating.
-- Skill rating system design and implementation.
-- Online matchmaking (starting with 1v1; 2v2 as an open discussion item).
+- Category API with controlled creation and stable slug-based lookups.
+- Read-only Country API with ISO alpha-3 code lookups.
+- Reference data seeding and synchronization through stable business identifiers.
+- DTOs and response mapping.
+- API validation and exception handling.
+- Bruno API testing for Categories and Countries.
+
+Known limitations:
+
+- Jest currently encounters module compatibility issues when loading the shared database package.
+- Existing NestJS-generated unit test specifications require updates.
+- Meaningful Jest unit test coverage is deferred to v0.4.0.
+- Additional geographical metadata is deferred to the Game Engine milestone.
+
+### v0.4.0 — Testing Infrastructure & Unit Testing
+
+Status: Planned
+
+- Investigate and resolve Jest module compatibility issues.
+- Establish a maintainable Jest and TypeScript testing configuration.
+- Resolve existing testing configuration warnings.
+- Establish reusable dependency mocking patterns.
+- Implement meaningful unit tests for Questions, Categories, and Countries.
+- Review the existing end-to-end testing configuration.
+- Verify the complete Jest unit test suite.
+- Execute existing Bruno regression tests.
+- Document the testing architecture and development workflow.
+
+The objective is to establish a reliable automated testing foundation before introducing authentication and complex gameplay logic.
+
+### v0.5.0 — Authentication & Authorization
+
+Status: Planned
+
+- User authentication and identity management.
+- User account lifecycle.
+- Session and access management.
+- Authorization and protected API endpoints.
+- Role-based access where required.
+- Restrict administrative content-management operations.
+- Review account deletion and data privacy requirements.
+- Unit and API testing for authentication and authorization.
+
+### v0.6.0 — Game Engine
+
+Status: Planned
+
+- Authoritative game rules and game-state management.
+- Game, GamePlayer, Turn, and Attempt lifecycle.
+- Board and tile structure.
+- Spinner and challenge selection.
+- Country guessing and question answering.
+- Player movement, scoring, and win conditions.
+- Mode-based gameplay history persistence.
+- Randomized country subset selection.
+- Additional geographical metadata required by gameplay.
+- Unit testing of game rules and state transitions.
+- API testing of the core gameplay lifecycle.
+
+### v0.7.0 — Adaptive Learning & AI Integration
+
+Status: Planned
+
+- Player performance telemetry.
+- Accuracy and response-time analysis.
+- Identification of weak categories and countries.
+- Initial adaptive learning and difficulty mechanisms.
+- Initial AI-assisted question generation and refresh workflows.
+- Question quality validation and review.
+- Preserve deterministic gameplay and grading.
+- Ensure the core game remains playable without AI services.
+
+The exact scope of this milestone will be finalized after the Game Engine is implemented.
+
+## Remaining Pre-MVP Objectives
+
+Targeting subsequent v0.8.x and v0.9.x milestones, subject to refinement:
+
+- Complete the solo gameplay experience.
+- Implement the spinner and interactive map UI.
+- Implement streak bonuses and special tiles.
+- Implement Quick Match and World Tour game lengths.
+- Implement local pass-and-play multiplayer.
+- Complete frontend and backend integration.
+- Improve UI/UX, accessibility, and responsiveness.
+- Perform regression testing, performance improvements, and stabilization.
+
+Private multiplayer rooms may be introduced before or after MVP depending on implementation progress and scope.
+
+## v1.0.0 — MVP Completion
+
+The MVP is considered complete when:
+
+- Solo gameplay is fully playable from start to finish.
+- Local pass-and-play multiplayer is functional.
+- The core gameplay loop works end-to-end.
+- The frontend and backend are fully integrated.
+- Core game rules are adequately tested.
+- The application is stable and ready for real users.
+
+The game must remain fully playable without AI services.
+
+## Post-MVP — AI & Competitive Systems
+
+- Private multiplayer rooms, if not delivered before MVP.
+- Advanced adaptive difficulty and personalized learning.
+- AI bot opponents calibrated to player skill.
+- Advanced AI question generation and review workflows.
+- Skill rating systems.
+- Online matchmaking, starting with 1v1.
+- Competitive gameplay and ranking systems.
 
 ## Deferred / Open Discussion
 
-- 2v2 (or larger) online multiplayer formats.
-- Additional special tiles beyond Spin Again / Double Reward (e.g., Swap Positions, Skip a Turn, Steal a Category).
-- Migration to managed Redis, dedicated WebSocket infrastructure, or higher-tier LLM usage — to be revisited if/when free-tier infrastructure is outgrown.
+- 2v2 or larger online multiplayer formats.
+- Additional special tiles beyond Spin Again and Double Reward.
+- Multiple randomized board templates.
+- Migration to managed Redis or dedicated WebSocket infrastructure.
+- Higher-tier LLM usage as infrastructure requirements evolve.
 
 ## How This Roadmap Is Used
 
-- Each phase's completion is expected to correspond to one or more tagged releases (see `DECISIONS.md` for the release/versioning process).
-- This document should be updated as priorities shift — if a phase's scope changes, note it here and log the reasoning in `DECISIONS.md`.
+- Each milestone corresponds to an annotated Git tag and a GitHub Release.
+- Release notes document completed features, architectural decisions, known limitations, and the next milestone.
+- Milestone scope should be finalized before implementation begins.
+- Changes to the roadmap and significant architectural decisions should be recorded in `DECISIONS.md`.
+- Deferred work must remain visible rather than being silently omitted.

@@ -1,0 +1,44 @@
+info:
+  name: Non-existent Country ISO Code
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}/countries/iso/ZZZ"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.body;
+
+        test("Status code is 404", () => {
+          expect(res.getStatus()).to.equal(404);
+        });
+
+        test("Response contains exactly the expected error fields", () => {
+          expect(body).to.have.all.keys("status", "error", "message");
+        });
+
+        test("Error status is 404", () => {
+          expect(body.status).to.equal(404);
+        });
+
+        test("Error type is CountryNotFound", () => {
+          expect(body.error).to.equal("CountryNotFound");
+        });
+
+        test("Error message matches expected message", () => {
+          expect(body.message).to.equal(
+            "The specified country could not be located in our database."
+          );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

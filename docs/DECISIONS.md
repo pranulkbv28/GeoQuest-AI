@@ -14,6 +14,49 @@ Each entry follows this structure:
 
 ## Log
 
+### 2026-12-24 — Testing infrastructure is deferred to a dedicated v0.4.0 milestone
+
+- **Decision**: Jest configuration improvements and meaningful unit test implementation are deferred from v0.3.0 to a dedicated milestone, `v0.4.0 — Testing Infrastructure & Unit Testing`.
+
+  The existing Jest configuration encounters module compatibility issues when loading the ESM-based `@geoquest-ai/database` package. Existing NestJS-generated specification files also require updates to reflect the current dependency structure.
+
+  The Categories and Countries API implementations have been successfully verified through their Bruno API test suites. The Jest issues are therefore treated as a known testing infrastructure limitation rather than a confirmed functional defect in these modules.
+
+  The subsequent development milestones are shifted accordingly:
+
+  - `v0.5.0` — Authentication & Authorization.
+  - `v0.6.0` — Game Engine.
+  - `v0.7.0` — Adaptive Learning & AI Integration.
+
+  Existing Jest specification files will be retained. Test failures will not be suppressed or represented as successful executions.
+
+- **Alternatives considered**: (1) Resolving Jest configuration issues and implementing unit tests before releasing v0.3.0. (2) Removing Jest and relying exclusively on Bruno API tests. (3) Deferring unit testing indefinitely until complex gameplay features are implemented.
+
+- **Reasoning**: Reference data functionality has already been verified through Bruno API testing. Expanding the current milestone to include project-wide testing infrastructure changes would introduce additional scope unrelated to its primary objective. A dedicated testing milestone allows the testing architecture, dependency mocking patterns, and unit testing practices to be established systematically before authentication and complex gameplay logic are introduced. This is an explicit, temporary exception to the existing Definition of Done, rather than a permanent relaxation of testing requirements.
+
+### 2026-12-24 — Country API is read-only, with ISO alpha-3 codes as stable business identifiers
+
+- **Decision**: The Country API supports the following operations:
+  - `GET /countries` — Retrieve all countries, ordered alphabetically by name.
+  - `GET /countries/:id` — Retrieve a country by its unique ID.
+  - `GET /countries/iso/:isoCode` — Retrieve a country by its ISO alpha-3 code.
+
+  Countries are read-only reference data through the API. Creation, modification, and deletion are not supported through API endpoints.
+
+  Country records are maintained through the database synchronization script (`packages/database/scripts/sync/countries.ts`), which upserts records using `isoCode` as the unique business identifier.
+
+  ISO code lookups are case-insensitive, while stored and returned ISO codes follow the canonical uppercase alpha-3 format.
+
+  The API exposes only `id`, `name`, and `isoCode` for individual country records. Internal database timestamps are not exposed.
+
+  Pagination, filtering, searching, and configurable sorting are not required at the current scale.
+
+  Additional geographical metadata and gameplay-specific country requirements are deferred until the Game Engine milestone (`v0.6.0`).
+
+- **Alternatives considered**: (1) Supporting full CRUD operations for countries. (2) Relying exclusively on CUID2 identifiers for country lookups. (3) Requiring case-sensitive ISO code lookups. (4) Introducing pagination, filtering, searching, and configurable sorting from the beginning. (5) Expanding the Country model with additional geographical metadata before gameplay requirements are established.
+
+- **Reasoning**: Countries represent relatively stable geographical reference data rather than user-managed application content. Maintaining them through a dedicated synchronization script preserves consistency and avoids unnecessary API lifecycle complexity. ISO alpha-3 codes provide standardized, recognizable identifiers that remain consistent across independently seeded environments, unlike generated primary keys. Case-insensitive lookups improve API usability while preserving a canonical representation. Returning the complete country collection is practical at the current dataset size. Deferring additional geographical metadata allows the Game Engine's actual requirements to drive future schema changes rather than introducing speculative fields.
+
 ### 2026-12-24 — Category API is append-only, with stable reference data
 
 - **Decision**: The Category API supports the following operations:
@@ -40,11 +83,11 @@ Each entry follows this structure:
 - **Alternatives considered**: (1) Relying solely on `id` (CUID2) for all category lookups. (2) Requiring every slug to be manually provided. (3) Automatically generating slugs without allowing custom values. (4) Allowing slugs to change when category names change.
 - **Reasoning**: A CUID2 `id` is not human-readable and may differ across independently seeded environments. A slug provides a stable, readable business identifier that can be used in frontend logic, API lookups, seed scripts, and future game-engine logic. Supporting both automatic generation and explicitly provided slugs offers flexibility during creation while maintaining a consistent format. The category seed script must upsert on `categorySlug` rather than delete and recreate records, preserving existing primary keys and foreign-key relationships across reseeds.
 
-### Seed scripts must upsert, not delete-and-recreate, once referenced by other tables
+### Reference data scripts must upsert, not delete-and-recreate
 
-- **Decision**: Seed scripts for reference data (`Category`, `Country`) use `upsert` keyed on a stable unique field (`categorySlug`, `isoCode`), never `deleteMany` followed by `createMany`.
-- **Alternatives considered**: Clearing and reseeding lookup tables from scratch on every run, for simplicity.
-- **Reasoning**: Delete-and-recreate generates new primary keys on every run, silently orphaning any existing foreign-key references (e.g., a `Question.categoryId` pointing at a since-deleted row). Once `Question` exists with `onDelete: Restrict` on its `Category` relation, a `deleteMany` against a referenced `Category` would fail outright. Upserting on a stable business key avoids both problems and keeps reseeding safe to run repeatedly.
+- **Decision**: Reference data maintenance scripts for `Category` and `Country` use `upsert` keyed on a stable unique field (`categorySlug` and `isoCode`, respectively), rather than `deleteMany` followed by `createMany`.
+- **Alternatives considered**: Clearing and reseeding reference data tables from scratch on every run, for simplicity.
+- **Reasoning**: Delete-and-recreate generates new primary keys and can disrupt existing relationships. Depending on the configured referential action, deleting referenced records may fail, clear foreign-key values, or cascade into related records. For example, the `Question` relationship with `Category` uses `onDelete: Restrict`, which prevents deletion of referenced categories. Upserting on stable business identifiers preserves existing primary keys and foreign-key relationships, making reference data maintenance repeatable without unnecessarily disrupting application data.
 
 ### API is versioned via URI prefix (`/api/v1/...`)
 
@@ -54,7 +97,7 @@ Each entry follows this structure:
 
 ### Bruno collections live in-repo (YAML format) and a four-layer Definition of Done governs every feature
 
-- **Decision**: Bruno's request/test collections are checked into the repository at `apps/api/api-testing/bruno/geoquest-ai/`, using Bruno's current YAML-based file format (e.g. `Create Games.yml`, `folder.yml`, `workspace.yml`) rather than the older `.bru` format. Additionally, a feature is not considered complete until four layers are all updated: (1) implementation, (2) automated tests, (3) Bruno collection (requests + assertions), (4) documentation — only where the change affects architecture, API contracts, or project docs. The working loop per endpoint is: implement → exercise manually in Bruno → write Bruno test assertions → run the Bruno suite → commit; phase/feature completion triggers a tagged release per the existing versioning strategy.
+- **Decision**: Bruno's request/test collections are checked into the repository at `api-testing/bruno/geoquest-ai/`, using Bruno's current YAML-based file format (e.g. `Create Games.yml`, `folder.yml`, `workspace.yml`) rather than the older `.bru` format. Additionally, a feature is not considered complete until four layers are all updated: (1) implementation, (2) automated tests, (3) Bruno collection (requests + assertions), (4) documentation — only where the change affects architecture, API contracts, or project docs. The working loop per endpoint is: implement → exercise manually in Bruno → write Bruno test assertions → run the Bruno suite → commit; phase/feature completion triggers a tagged release per the existing versioning strategy.
 - **Alternatives considered**: (1) Keeping Bruno collections outside the repo (e.g., only local to each developer's machine). (2) Treating tests/documentation as optional or "nice to have" rather than part of a feature's definition of done. (3) Automated enforcement (CI gate/PR checklist) of the four-layer rule from day one.
 - **Reasoning**: Bruno collections are plain files, so checking them into git means the request/test suite is versioned and reviewable alongside the code that implements it, and available to anyone cloning the repo. The four-layer Definition of Done formalizes a rule that was otherwise just an intention, and ties directly into the tagged-release strategy: every tag then represents software that is implemented, tested, documented, and reproducible, rather than just "written." Enforcement is via personal discipline/self-review for now rather than automated tooling, since automated enforcement is a reasonable future addition but not required to adopt the rule itself.
 

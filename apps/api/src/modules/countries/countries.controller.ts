@@ -17,4 +17,9 @@ export class CountriesController {
   findById(@Param('id') id: string) {
     return this.countriesService.findById(id);
   }
+
+  @Get('iso/:isoCode')
+  findByIsoCode(@Param('isoCode') isoCode: string) {
+    return this.countriesService.findByIsoCode(isoCode);
+  }
 }

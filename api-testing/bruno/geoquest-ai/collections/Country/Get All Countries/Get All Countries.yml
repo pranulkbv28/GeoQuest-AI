@@ -1,0 +1,85 @@
+info:
+  name: Get All Countries
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/countries"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.body;
+
+        test("Status code is 200", () => {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Response has expected structure", () => {
+          expect(body).to.have.all.keys("countries", "count");
+          expect(body.countries).to.be.an("array");
+          expect(body.count).to.be.a("number");
+        });
+
+        test("Count matches array length", () => {
+          expect(body.count).to.equal(body.countries.length);
+        });
+
+        test("At least 250 countries exist", () => {
+          expect(body.count).to.be.at.least(250);
+        });
+
+        test("All countries have the expected fields", () => {
+          body.countries.forEach((country) => {
+            expect(country).to.have.all.keys("id", "name", "isoCode");
+          });
+        });
+
+        test("All countries have valid field values", () => {
+          body.countries.forEach((country) => {
+            expect(country.id).to.be.a("string");
+            expect(country.id).to.match(/^[a-z][a-z0-9]{23}$/);
+
+            expect(country.name).to.be.a("string");
+            expect(country.name.trim()).to.not.be.empty;
+
+            expect(country.isoCode).to.be.a("string");
+            expect(country.isoCode).to.match(/^[A-Z]{3}$/);
+          });
+        });
+
+        test("All country IDs are unique", () => {
+          const ids = body.countries.map((country) => country.id);
+
+          expect(new Set(ids).size).to.equal(ids.length);
+        });
+
+        test("All country ISO codes are unique", () => {
+          const isoCodes = body.countries.map((country) => country.isoCode);
+
+          expect(new Set(isoCodes).size).to.equal(isoCodes.length);
+        });
+
+        const testCountry = body.countries.find(
+          (country) => country.isoCode === "IND"
+        );
+
+        if (!testCountry) {
+          throw new Error(
+            "Required test country with ISO code IND was not found."
+          );
+        }
+
+        bru.setVar("testCountryId", testCountry.id);
+        bru.setVar("testCountryName", testCountry.name);
+        bru.setVar("testCountryIsoCode", testCountry.isoCode);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

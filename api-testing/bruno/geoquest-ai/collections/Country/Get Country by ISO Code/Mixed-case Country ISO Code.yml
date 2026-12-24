@@ -1,0 +1,83 @@
+info:
+  name: Mixed-case Country ISO Code
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{baseUrl}}/countries/iso/Ind"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const countryId = bru.getVar("testCountryId");
+        const countryName = bru.getVar("testCountryName");
+        const countryIsoCode = bru.getVar("testCountryIsoCode");
+
+        if (
+          [countryId, countryName, countryIsoCode].some(
+            (value) => typeof value !== "string" || value.trim().length === 0
+          )
+        ) {
+          throw new Error(
+            "Missing required country runtime variables. " +
+            'Please execute "Get All Countries" before running this request.'
+          );
+        }
+
+        console.log("Expected Country ID:", countryId);
+        console.log("Expected Country Name:", countryName);
+        console.log("Expected Country ISO Code:", countryIsoCode);
+    - type: tests
+      code: |-
+        const body = res.body;
+
+        const countryId = bru.getVar("testCountryId");
+        const countryName = bru.getVar("testCountryName");
+        const countryIsoCode = bru.getVar("testCountryIsoCode");
+
+        if (
+          [countryId, countryName, countryIsoCode].some(
+            (value) => typeof value !== "string" || value.trim().length === 0
+          )
+        ) {
+          throw new Error(
+            "Missing required country runtime variables. " +
+            'Please execute "Get All Countries" before running this request.'
+          );
+        }
+
+        test("Status code is 200", () => {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Country contains exactly the expected fields", () => {
+          expect(body).to.have.all.keys("id", "name", "isoCode");
+        });
+
+        test("Country ID is valid and matches expected ID", () => {
+          expect(body.id).to.be.a("string");
+          expect(body.id).to.match(/^[a-z][a-z0-9]{23}$/);
+          expect(body.id).to.equal(countryId);
+        });
+
+        test("Country name matches expected name", () => {
+          expect(body.name).to.be.a("string");
+          expect(body.name.trim()).to.not.be.empty;
+          expect(body.name).to.equal(countryName);
+        });
+
+        test("Country ISO code is uppercase and matches expected code", () => {
+          expect(body.isoCode).to.be.a("string");
+          expect(body.isoCode).to.match(/^[A-Z]{3}$/);
+          expect(body.isoCode).to.equal(countryIsoCode);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
